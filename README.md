@@ -25,8 +25,8 @@ generation into a cohesive product on [Amazon EKS](https://aws.amazon.com/eks/) 
   [AWS Trainium](https://aws.amazon.com/ai/machine-learning/trainium/)).
 - **Related-product suggestions** — the assistant recommends other products in the same category as
   the one a shopper is viewing.
-- **Personalized memory** — returning signed-in shoppers are remembered across sessions (style
-  preferences, sizes, past purchases) via [Amazon S3 Vectors](https://aws.amazon.com/s3/features/vectors/),
+- **Personalized memory** — the trusted kiosk operator can select a returning shopper and recall
+  saved preferences, sizes, and past purchases through [Amazon S3 Vectors](https://aws.amazon.com/s3/features/vectors/),
   so the assistant can tailor recommendations on a later visit.
 - **Live cost transparency** — the UI shows the estimated AI cost of each interaction and a running
   session total, broken down by category (chat, try-on, speech-to-text) with a separate
@@ -68,6 +68,11 @@ The deployment also creates the Cognito admin sign-in user — and **no password
 If you set a real `prerequisites.auth.adminEmail`, Cognito emails a one-time invitation and you set
 your own password on first sign-in. If you leave it blank, it creates `admin@storeai.local` with no
 password and the CLI prints a one-line command to set one (or use the Cognito console).
+
+Cognito authenticates the trusted kiosk operator, not individual shoppers. The operator may select
+any customer record. StoreAI does not provide shopper-level authentication or data isolation; keep
+the operator token and authenticated browser session away from untrusted shoppers. See
+[Security](docs/security.md#authentication-and-trust-model) before adapting the sample for real data.
 
 To remove everything you deployed:
 

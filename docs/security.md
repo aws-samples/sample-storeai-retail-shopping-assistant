@@ -4,9 +4,19 @@ This document summarizes the security measures built into StoreAI and the settin
 before running it beyond a local demo. StoreAI is a reference architecture — treat the demo defaults
 as a starting point, not a production security baseline.
 
-## Authentication
+## Authentication and trust model
 
-StoreAI uses a two-layer authentication model built on Amazon Cognito.
+StoreAI uses Amazon Cognito to authenticate a trusted kiosk operator. Cognito does not authenticate
+individual shoppers. The authenticated operator can select any shopper by phone number, email, or
+`customer_id`, and can read or change that shopper's profile, cart, orders, memory, and try-on data.
+`customer_id` selects a record under the operator's authority; it is not an authentication credential
+or a shopper-level authorization boundary.
+
+Do not expose the operator's Cognito token or authenticated browser session to untrusted shoppers.
+Deployments that let shoppers call the API directly, or that store real customer data, must add a
+separate shopper authentication and authorization design before use.
+
+The operator login uses a two-layer authentication model:
 
 - **Edge filter (CloudFront Function).** An inline CloudFront Function — the `strip_api` function
   defined in `infra/terraform/modules/cdn/main.tf` — rejects `/api/*` requests that arrive without an
@@ -23,7 +33,7 @@ StoreAI uses a two-layer authentication model built on Amazon Cognito.
 - **WebSocket auth.** Browsers cannot set custom headers on WebSocket connections, so the voice and
   avatar sockets (`/stt`, `/tts`, `/whisper`, `/ws`) pass the token as a `?token=` query parameter,
   which the server verifies the same way.
-- **Single sign-on.** One token is reused across REST and WebSocket calls — no second login.
+- **Single sign-on.** One operator token is reused across REST and WebSocket calls — no second login.
 - **Public single-use share.** The post-checkout try-on QR opens `/tryon-share`, the one deliberately
   public endpoint. A scanned phone has no Cognito token, so instead of a bearer token it is guarded by
   an opaque, single-use, 24h-TTL token (in the `share-tokens` table) that is consumed on first access;
@@ -56,13 +66,14 @@ used for the API.
 - Image URLs handed to the browser are **presigned with a short (1-hour) expiry**.
 - Content served through `/tryon-*` uses a CloudFront cache policy that does not cache across token
   presence, so an authenticated response cannot leak to an unauthenticated viewer.
-- **Long-term memory** stores per-customer behavioral summaries (preferences, sizes, past purchases)
-  in Amazon S3 Vectors and DynamoDB, keyed and query-filtered by `customer_id` so one customer's
-  memory is never returned for another. Only **signed-in** customers have memory; guests do not.
-  Memory is written from a fast-model session summary — no raw transcript is retained. The vector
-  bucket and `memory` table are Terraform-managed, so `down --all` deletes all stored memory. For a
-  non-demo deployment, review a retention/TTL policy and your privacy obligations before enabling it
-  for real users.
+- **Long-term memory** stores behavioral summaries (preferences, sizes, past purchases) in Amazon S3
+  Vectors and DynamoDB, partitioned by the operator-selected `customer_id`. This partitioning keeps
+  records organized, but it is not shopper authorization: any authenticated operator can select
+  another customer and retrieve that customer's memory. Memory is written only after an operator
+  selects a customer; guest sessions are not stored. The summary contains no raw transcript. The
+  vector bucket and `memory` table are Terraform-managed, so `down --all` deletes all stored memory.
+  Use only demo data unless you add shopper-level authentication, authorization, retention controls,
+  and the privacy controls required for your deployment.
 
 ## Content safety
 
@@ -91,6 +102,7 @@ The demo defaults favor a smooth first run. Change these for anything beyond a l
 | Setting | Demo default | Recommendation |
 |---------|--------------|----------------|
 | Cognito sign-in user | No password stored in config — a real `adminEmail` gets an emailed invite (user sets their own password); blank creates `admin@storeai.local` with no password (operator sets one via CLI/console) | Prefer a real `adminEmail`; for production, back the invitation email with Amazon SES (`email_sending_account = "DEVELOPER"`) |
+| Shopper authorization | None — the trusted operator may select any customer record | Keep the token and authenticated browser under operator control. Add shopper authentication before exposing the app or API directly to shoppers or storing real customer data |
 | CORS | `allow_origins=["*"]` on the orchestrator | Restrict to your store's domain |
 | Conversation state | In-memory checkpointer (`MemorySaver`) — graph state is not persisted across restarts (chat **history** is persisted separately to DynamoDB) | Wire the DynamoDB checkpointer if you need durable in-flight conversation state |
 | Authentication | Enabled only when `COGNITO_USER_POOL_ID` is set | Keep it enabled in any shared environment |

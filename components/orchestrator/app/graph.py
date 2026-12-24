@@ -40,9 +40,10 @@ def _memory_read(state: ConvState) -> ConvState:
     Short-term: last shown products, so the LLM can reference items by number
     even several turns later.
 
-    Long-term: for signed-in customers, semantically recall salient facts from
-    past sessions (via the memory-mcp / S3 Vectors backend) using the current
-    message as the query. Best-effort — never blocks the turn on a memory error.
+    Long-term: when an operator selected a customer, semantically recall salient
+    facts from past sessions (via the memory-mcp / S3 Vectors backend) using the
+    current message as the query. Best-effort — never blocks the turn on a memory
+    error.
     """
     updates: dict = {}
 
@@ -100,7 +101,7 @@ def _supervisor(state: ConvState) -> ConvState:
         for tr in tool_results
     ]
 
-    # Extract customer sign-in and product results from tool results (auto-propagate to state)
+    # Extract customer selection and product results from tool results (auto-propagate to state)
     updates: dict = {"messages": msgs, "_last_reply": composed, "_tool_results": formatted_results}
     for tr in tool_results:
         if tr["tool"] == "get_customer_profile":

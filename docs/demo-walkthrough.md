@@ -1,13 +1,13 @@
 # Demo walkthrough
 
-A guided tour of the shopper experience after you deploy StoreAI and sign in. See
-[getting-started.md](getting-started.md) to deploy and obtain your store URL and credentials. Each
-step below describes what you see on screen and a sample interaction; your exact wording and results
-will vary with the catalog and the chat model in use.
+A guided tour of the shopper experience after you deploy StoreAI and sign in as the trusted kiosk
+operator. See [getting-started.md](getting-started.md) to deploy and obtain your store URL and
+credentials. Each step below describes what you see on screen and a sample interaction; your exact
+wording and results will vary with the catalog and the chat model in use.
 
-## 1. Sign in
+## 1. Operator sign-in
 
-Open the store URL printed by `deploy/storeai up`. You land on a Cognito-hosted sign-in page.
+Open the store URL printed by `deploy/storeai up`. You land on a Cognito-hosted operator sign-in page.
 
 - **On screen:** email and password fields.
 - **Do this:** sign in with the admin user created during deployment. If you configured a real
@@ -15,7 +15,9 @@ Open the store URL printed by `deploy/storeai up`. You land on a Cognito-hosted 
   first sign-in); otherwise sign in as `admin@storeai.local` with the password you set via the CLI
   command the deployer printed.
 - **Result:** the storefront loads — a product grid on the left/center and the assistant panel on the
-  right, with the cost sidebar visible.
+  right, with the cost sidebar visible. Cognito has authenticated the operator. The operator then
+  selects a shopper record by phone number or customer ID; this is record selection, not shopper
+  authentication.
 
 ## 2. Browse the catalog
 

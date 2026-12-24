@@ -132,7 +132,7 @@ function VirtualTryOnInner() {
     return (
       <div>
         <h1 className="text-3xl font-light tracking-tight text-[hsl(0,0%,12%)]">Virtual Try-On</h1>
-        <p className="text-sm text-[hsl(0,0%,55%)] mt-4">Sign in via the Shopping Assistant to use Virtual Try-On.</p>
+        <p className="text-sm text-[hsl(0,0%,55%)] mt-4">Open the Shopping Assistant and enter a customer phone number to use Virtual Try-On.</p>
         <button onClick={() => router.push("/assistant")} className="mt-3 text-sm text-[hsl(0,0%,12%)] underline underline-offset-2 hover:text-[hsl(0,0%,30%)]">Go to Assistant</button>
       </div>
     );
@@ -162,7 +162,7 @@ function VirtualTryOnInner() {
                     <span className="text-xs text-[hsl(0,0%,55%)] ml-2">{q.phone} · {q.total_items} items</span>
                   </div>
                   <button onClick={async () => {
-                    const c = await api.signIn({ customer_id: q.customer_id }).catch(() => null);
+                    const c = await api.selectCustomer({ customer_id: q.customer_id }).catch(() => null);
                     if (c?.customer_id) { setCustomer(c); api.updateBoothStatus({ customer_id: q.customer_id, status: "trying_on" }); }
                   }} className="text-xs bg-[hsl(0,0%,12%)] text-white px-3 py-1 rounded-sm hover:bg-[hsl(0,0%,20%)] transition-colors">Start</button>
                 </div>

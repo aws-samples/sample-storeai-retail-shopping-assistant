@@ -26,8 +26,8 @@ npm run dev
 | `NEXT_PUBLIC_LAMBDA_API_URL` | `""` (same-origin) | API base URL — leave empty for CloudFront deploy |
 | `NEXT_PUBLIC_NOVA_SONIC_HOST` | `""` (same-origin) | Voice WebSocket host — leave empty for CloudFront deploy |
 | `NEXT_PUBLIC_DEMO_MODE` | `booth` | UI mode: `booth` (kiosk) or `standard` |
-| `NEXT_PUBLIC_COGNITO_USER_POOL_ID` | `""` | Cognito pool (optional, for auth) |
-| `NEXT_PUBLIC_COGNITO_WEB_CLIENT_ID` | `""` | Cognito client (optional, for auth) |
+| `NEXT_PUBLIC_COGNITO_USER_POOL_ID` | `""` | Cognito pool (optional local demo; authenticates the trusted kiosk operator) |
+| `NEXT_PUBLIC_COGNITO_WEB_CLIENT_ID` | `""` | Cognito client (optional local demo; authenticates the trusted kiosk operator) |
 
 ## Key Paths
 

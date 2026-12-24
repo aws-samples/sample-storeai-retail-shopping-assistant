@@ -37,9 +37,9 @@ async function lambdaRequest<T>(path: string, opts?: RequestInit): Promise<T> {
 }
 
 // --- Auth (Cognito + Lambda) ---
-export const signIn = (body: { phone?: string; customer_id?: string }) =>
+export const selectCustomer = (body: { phone?: string; customer_id?: string }) =>
   lambdaRequest<any>(`/get_customer_profile?${body.customer_id ? `customer_id=${body.customer_id}` : `phone=${body.phone}`}`);
-export const signOut = (_sessionId?: string) => Promise.resolve();
+export const clearCustomerSession = (_sessionId?: string) => Promise.resolve();
 
 // --- Products (Lambda via API GW) ---
 export const searchProducts = (params?: Record<string, string>) => {

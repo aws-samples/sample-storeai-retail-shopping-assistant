@@ -8,7 +8,7 @@ import * as api from "@/lib/api";
 import type { CartItem } from "@/lib/types";
 
 export default function CartPage() {
-  const { customer, signOut } = useAuth();
+  const { customer, clearCustomer } = useAuth();
   const { demoMode, boothStation } = useConfig();
   const { toast } = useToast();
   const router = useRouter();
@@ -68,7 +68,7 @@ export default function CartPage() {
     const params = new URLSearchParams({ customer: customer.first_name || "", total: total.toFixed(2), items: String(items.length) });
     if (qr) params.set("qr", qr);
     router.push(`/checkout?${params.toString()}`);
-    signOut();
+    clearCustomer();
   };
 
   const handleSendToTryon = async () => {
@@ -81,7 +81,7 @@ export default function CartPage() {
     return (
       <div className="max-w-4xl mx-auto">
         <h1 className="text-3xl font-light tracking-tight text-[hsl(0,0%,12%)]">Cart</h1>
-        <p className="text-sm text-[hsl(0,0%,55%)] mt-4">Sign in via the Shopping Assistant to view your cart.</p>
+        <p className="text-sm text-[hsl(0,0%,55%)] mt-4">Open the Shopping Assistant and enter a customer phone number to view their cart.</p>
         <button onClick={() => router.push("/assistant")} className="mt-3 text-sm text-[hsl(0,0%,12%)] underline underline-offset-2 hover:text-[hsl(0,0%,30%)]">Go to Assistant</button>
       </div>
     );

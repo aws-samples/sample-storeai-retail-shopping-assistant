@@ -10,37 +10,37 @@ interface AuthState {
   cartCount: number;
   tryonCount: number;
   refreshCounts: () => void;
-  signIn: (phone?: string, customerId?: string) => Promise<void>;
-  signOut: () => void;
+  selectCustomer: (phone?: string, customerId?: string) => Promise<void>;
+  clearCustomer: () => void;
 }
 
 const AuthContext = createContext<AuthState>({
   sessionId: null, customer: null, setCustomer: () => {},
   cartCount: 0, tryonCount: 0, refreshCounts: () => {},
-  signIn: async () => {}, signOut: () => {},
+  selectCustomer: async () => {}, clearCustomer: () => {},
 });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [customer, setCustomerRaw] = useState<Customer | null>(null);
 
-  // Persist customer to localStorage
+  // Keep the operator-selected customer only for this browser tab.
   const setCustomer = useCallback((c: Customer | null) => {
     setCustomerRaw(c);
     if (typeof window !== "undefined") {
-      if (c?.customer_id) localStorage.setItem("storeai_cid", c.customer_id);
-      else localStorage.removeItem("storeai_cid");
+      if (c?.customer_id) sessionStorage.setItem("storeai_cid", c.customer_id);
+      else sessionStorage.removeItem("storeai_cid");
     }
   }, []);
 
-  // Restore customer from localStorage on mount — re-fetch fresh profile
+  // Restore this tab's selected customer and fetch a fresh profile.
   useEffect(() => {
-    const cid = localStorage.getItem("storeai_cid");
+    const cid = sessionStorage.getItem("storeai_cid");
     if (!cid) return;
-    api.signIn({ customer_id: cid }).then((c) => {
+    api.selectCustomer({ customer_id: cid }).then((c) => {
       if (c?.customer_id) setCustomerRaw(c);
-      else localStorage.removeItem("storeai_cid");
-    }).catch(() => localStorage.removeItem("storeai_cid"));
+      else sessionStorage.removeItem("storeai_cid");
+    }).catch(() => sessionStorage.removeItem("storeai_cid"));
   }, []);
   const [cartCount, setCartCount] = useState(0);
   const [tryonCount, setTryonCount] = useState(0);
@@ -54,8 +54,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Refresh counts when customer changes
   useEffect(() => { refreshCounts(); }, [refreshCounts]);
 
-  const signIn = useCallback(async (phone?: string, customerId?: string) => {
-    const res = await api.signIn({ phone, customer_id: customerId });
+  const selectCustomer = useCallback(async (phone?: string, customerId?: string) => {
+    const res = await api.selectCustomer({ phone, customer_id: customerId });
     if (res?.customer_id) {
       setCustomer(res);
     } else if (res?.customer) {
@@ -64,15 +64,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const signOut = useCallback(() => {
-    if (sessionId) api.signOut(sessionId).catch(() => {});
+  const clearCustomer = useCallback(() => {
+    if (sessionId) api.clearCustomerSession(sessionId).catch(() => {});
     setSessionId(null);
     setCustomerRaw(null);
-    if (typeof window !== "undefined") localStorage.removeItem("storeai_cid");
+    if (typeof window !== "undefined") sessionStorage.removeItem("storeai_cid");
   }, [sessionId]);
 
   return (
-    <AuthContext.Provider value={{ sessionId, customer, setCustomer, cartCount, tryonCount, refreshCounts, signIn, signOut }}>
+    <AuthContext.Provider value={{ sessionId, customer, setCustomer, cartCount, tryonCount, refreshCounts, selectCustomer, clearCustomer }}>
       {children}
     </AuthContext.Provider>
   );

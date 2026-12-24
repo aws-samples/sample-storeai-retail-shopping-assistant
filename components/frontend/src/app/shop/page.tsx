@@ -65,7 +65,7 @@ export default function ShopPage() {
   };
 
   const handleQuickAddToCart = (p: Product) => {
-    if (!customer) { toast("Sign in via Assistant first", "info"); return; }
+    if (!customer) { toast("Open Assistant and enter a customer phone number first", "info"); return; }
     setSizeProduct(p);
   };
 
@@ -80,7 +80,7 @@ export default function ShopPage() {
   };
 
   const handleAddToCart = async (p: Product, size: string) => {
-    if (!customer) { toast("Sign in via Assistant first", "info"); return; }
+    if (!customer) { toast("Open Assistant and enter a customer phone number first", "info"); return; }
     if (!await checkItemCap()) return;
     try {
       await api.addToCart(customer.customer_id, { product_id: p.product_id, size });
@@ -90,7 +90,7 @@ export default function ShopPage() {
   };
 
   const handleTryOn = async (p: Product) => {
-    if (!customer) { toast("Sign in via Assistant first", "info"); return; }
+    if (!customer) { toast("Open Assistant and enter a customer phone number first", "info"); return; }
     if (!await checkItemCap()) return;
     try {
       await api.addToTryOnRoom(customer.customer_id, p.product_id);

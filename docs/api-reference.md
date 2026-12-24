@@ -6,11 +6,13 @@ and [configuration.md](configuration.md).
 
 All endpoints are served by the orchestrator behind CloudFront under the `/api/*` path (the edge
 strips the `/api` prefix, so the service sees the paths below). When authentication is enabled, every
-path except `/health` and the public single-use try-on share endpoint `/tryon-share` requires a
-Cognito bearer token (WebSocket-style calls use a `?token=` query parameter — see
-[security.md](security.md)). `/tryon-share` carries no bearer token; it is guarded instead by a
-single-use, time-limited token in its query string, so a shopper can open their try-on gallery from a
-scanned QR code on any device.
+path except `/health` and the public single-use try-on share endpoint `/tryon-share` requires the
+trusted kiosk operator's Cognito bearer token (WebSocket-style calls use a `?token=` query parameter —
+see [security.md](security.md)). Cognito does not authenticate individual shoppers. An operator may
+select any customer record with `customer_id`; the field is a record selector, not an authorization
+credential. `/tryon-share` carries no bearer token; it is guarded instead by a single-use,
+time-limited token in its query string, so a shopper can open their try-on gallery from a scanned QR
+code on any device.
 
 ## Conversation
 
@@ -86,7 +88,7 @@ and a final `cost` event) instead of a single JSON response.
 | GET | `/get_customer_profile` | Profile by id. |
 | GET | `/get_booth_queue` | Booth-mode queue state. |
 | GET | `/load_chat_history` · POST `/save_chat_message` | Persisted chat history (DynamoDB). |
-| POST | `/end_session` | Session-end hook. Body: `{ customer_id, session_id?, messages }`. For signed-in customers, summarizes the session into long-term memory (S3 Vectors). Also fires automatically from `/chat` on a `[CHECKOUT_COMPLETE]`/`[LOGOUT]` marker. Returns `{ stored, summary }`. |
+| POST | `/end_session` | Session-end hook. Body: `{ customer_id, session_id?, messages }`. For an operator-selected customer, summarizes the session into long-term memory (S3 Vectors). Also fires automatically from `/chat` on a `[CHECKOUT_COMPLETE]`/`[LOGOUT]` marker. Returns `{ stored, summary }`. |
 | GET | `/get_session_cost` | Session cost aggregate. |
 | POST | `/token` | Exchange/refresh helper for the UI. |
 | GET | `/health` | Health check (never authenticated). |

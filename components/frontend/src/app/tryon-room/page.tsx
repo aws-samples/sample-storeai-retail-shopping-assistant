@@ -189,7 +189,7 @@ function TryOnRoomInner() {
     return (
       <div className="max-w-5xl mx-auto">
         <h1 className="text-3xl font-light tracking-tight text-[hsl(0,0%,12%)]">Try-On Room</h1>
-        <p className="text-sm text-[hsl(0,0%,55%)] mt-4">Sign in via the Shopping Assistant to use the Try-On Room.</p>
+        <p className="text-sm text-[hsl(0,0%,55%)] mt-4">Open the Shopping Assistant and enter a customer phone number to use the Try-On Room.</p>
         <button onClick={() => router.push("/assistant")} className="mt-3 text-sm text-[hsl(0,0%,12%)] underline underline-offset-2">Go to Assistant</button>
       </div>
     );
@@ -223,7 +223,7 @@ function TryOnRoomInner() {
                 <div key={q.customer_id} className="flex items-center justify-between text-sm">
                   <span>{q.first_name} {q.last_name} ({q.phone}) — {q.total_items} items</span>
                   <button onClick={async () => {
-                    const c = await api.signIn({ customer_id: q.customer_id }).catch(() => null);
+                    const c = await api.selectCustomer({ customer_id: q.customer_id }).catch(() => null);
                     if (c?.customer_id) { setCustomer(c); api.updateBoothStatus({ customer_id: q.customer_id, status: "trying_on" }); load(); }
                   }} className="text-[11px] bg-[hsl(0,0%,12%)] text-white px-3 py-1 rounded-sm">Start</button>
                 </div>

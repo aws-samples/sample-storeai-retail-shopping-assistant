@@ -145,7 +145,7 @@ CloudFront routes by path:
 | `/` and static assets | S3 | The Next.js static export |
 | `/api/*` | Internal ALB → orchestrator | The `/api` prefix is stripped at the edge |
 | `/images/*` | Internal ALB → orchestrator | Public product images |
-| `/tryon-images/*`, `/tryon-results/*` | Internal ALB → orchestrator | Customer photos and results (authenticated) |
+| `/tryon-images/*`, `/tryon-results/*` | Internal ALB → orchestrator | Customer photos and results (operator authenticated) |
 | `/stt`, `/tts`, `/whisper`, `/ws` | Internal ALB | WebSocket routes for voice and avatar |
 
 ## Data plane
@@ -155,9 +155,9 @@ CloudFront routes by path:
 | products, customers, carts, orders | DynamoDB | Catalog and shopping state |
 | tryon-room, memory, sessions, checkpoints, share-tokens | DynamoDB | Try-on queue, conversation memory/history, and QR share tokens |
 | product images | S3 | Served publicly via CloudFront |
-| try-on photos and results | S3 | Customer uploads and generated images (authenticated) |
+| try-on photos and results | S3 | Customer uploads and generated images (operator authenticated) |
 | frontend assets | S3 | Static site origin |
-| Cognito user pool | Cognito | Authentication |
+| Cognito user pool | Cognito | Trusted kiosk operator authentication |
 
 DynamoDB tables use `snake_case` keys matching the application code.
 
@@ -178,8 +178,10 @@ Content verification is modular (`components/orchestrator/app/vton_verify.py`) a
 
 ## Security
 
-Authentication (two-layer Amazon Cognito), private-by-default networking, least-privilege IAM,
-data protection, and generated-image content safety are described in [security.md](security.md).
+Amazon Cognito authenticates a trusted kiosk operator, not individual shoppers. The operator may
+select any customer record, so `customer_id` partitions data but does not authorize shopper access.
+Private-by-default networking, least-privilege IAM, data protection, and generated-image content
+safety are described in [security.md](security.md).
 
 ## Conversation and prompt architecture
 
@@ -214,11 +216,11 @@ The orchestrator is a LangGraph agent. Each turn assembles a system prompt from 
 The assembled prompt plus the tool definitions go to the chat model (`CHAT_MODEL`) through the
 gateway. Tool calls are dispatched to the MCP Lambdas.
 
-### Long-term customer memory (Amazon S3 Vectors)
+### Long-term selected-customer memory (Amazon S3 Vectors)
 
-Signed-in customers get **long-term memory** that persists across sessions — the assistant recalls
-what a returning shopper liked, disliked, their sizes, and past purchases, and personalizes
-accordingly.
+After the trusted operator selects a customer, the assistant can recall what that shopper liked,
+disliked, their sizes, and past purchases. Cognito authenticates the operator; selecting a customer
+does not authenticate that shopper. Any authenticated operator may select any customer record.
 
 - **Storage.** Memories are stored two ways by the `memory-mcp` Lambda:
   - **Amazon S3 Vectors** — a cost-optimized, serverless vector store (no idle compute floor). Each
@@ -232,10 +234,10 @@ accordingly.
   uses a fast model (Claude Haiku) to distil the conversation into 2–3 salient bullets (wanted /
   liked / disliked / sizes / purchased) and writes that as a `session_summary` memory. Trivial
   sessions summarize to nothing and are not stored.
-- **Read — per turn.** For signed-in customers, the graph's `memory_read` node semantically queries
-  the customer's memories using the current message, and the top 3 are injected into the system
-  prompt as a "what we remember about this returning customer" block. Retrieval is best-effort — a
-  memory error never blocks the turn. Guests have no long-term memory.
+- **Read — per turn.** When an operator has selected a customer, the graph's `memory_read` node
+  semantically queries that customer's memories using the current message, and the top 3 are injected
+  into the system prompt as a "what we remember about this returning customer" block. Retrieval is
+  best-effort — a memory error never blocks the turn. Guest sessions have no long-term memory.
 - **Why S3 Vectors.** Memory access is sparse (one read per turn, a write per session) and small in
   scale, which is exactly S3 Vectors' cost sweet spot: pay-per-use with no always-on cost, versus an
   hourly OCU floor for OpenSearch Serverless. The added query latency (~100–400 ms) is negligible in

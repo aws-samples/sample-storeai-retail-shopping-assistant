@@ -128,12 +128,17 @@ a pre-compiled artifact is not supplied, and results are cached to S3 so fresh n
 
 ## Security and authentication
 
-### D-042 — App-level Cognito JWT is the real authentication boundary
+### D-042 — App-level Cognito JWT authenticates the kiosk operator
 Authentication verifies a Cognito-issued JWT against the pool's public keys (stateless — no passwords
-or sessions stored by the app). It is environment-gated, so internal in-cluster calls without a token
-still work. A CloudFront Function provides a cheap edge token-presence filter, but signature
+or sessions stored by the app). The Cognito principal is the trusted kiosk operator, not an individual
+shopper. The operator can select any shopper record; `customer_id` is a record selector and not an
+authorization credential. Authentication is environment-gated, so internal in-cluster calls without a
+token still work. A CloudFront Function provides a cheap edge token-presence filter, but signature
 verification happens in the application. **Why:** ALB `authenticate-cognito` is a browser redirect flow
-and cannot validate a programmatic bearer token. A single token is reused everywhere (single sign-on).
+and cannot validate a programmatic bearer token. One operator token is reused across REST and
+WebSocket calls. **Implication:** keep the token and authenticated browser session under operator
+control. Add separate shopper authentication before exposing the app directly to shoppers or storing
+real customer data.
 
 ### D-004 — HeyGen avatar is optional and off by default
 The avatar integrates HeyGen. The API key is an optional prerequisite; the module deploys only when a
@@ -148,10 +153,12 @@ version of that decision log; the shippable product documentation lives in `docs
 
 ## Long-term memory
 
-### D-043 — Long-term customer memory uses Amazon S3 Vectors, not OpenSearch Serverless
-Signed-in customers get cross-session memory: session summaries are embedded (Amazon Titan Text
-Embeddings v2, 1024-dim) and stored in **Amazon S3 Vectors** for semantic recall, with a DynamoDB
-record as the durable system of record and recency fallback. Memory is written on session end
+### D-043 — Selected-customer memory uses Amazon S3 Vectors, not OpenSearch Serverless
+After the trusted operator selects a customer record, that record gets cross-session memory: session
+summaries are embedded (Amazon Titan Text Embeddings v2, 1024-dim) and stored in **Amazon S3
+Vectors** for semantic recall, with a DynamoDB record as the durable system of record and recency
+fallback. Partitioning by `customer_id` organizes memory but does not authorize shopper access; any
+authenticated operator may select any customer. Memory is written on session end
 (a `[CHECKOUT_COMPLETE]`/`[LOGOUT]` marker or an explicit `/end_session` call) via a Haiku
 summarization, and read once per turn to personalize the prompt. **Why S3 Vectors over OpenSearch
 Serverless:** the workload is sparse (one read per turn, one write per session) and small, which is
