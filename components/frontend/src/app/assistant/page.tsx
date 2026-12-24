@@ -149,7 +149,7 @@ export default function AssistantPage() {
       for (let i = prev.length - 1; i >= 0 && kept.length < 3; i--) {
         if (prev[i].role === "assistant") kept.unshift(prev[i]);
       }
-      kept.push({ role: "assistant", content: "Welcome to StoreAI! Sign in with your phone number to start shopping, or just say hi to browse our collection." });
+      kept.push({ role: "assistant", content: "Welcome to StoreAI! Select a customer by phone number to start shopping, or just say hi to browse our collection." });
       return kept;
     });
     setConnected(false);
@@ -220,7 +220,7 @@ export default function AssistantPage() {
     return () => clearInterval(id);
   }, [cfg.demoMode, cfg.boothStation]);
 
-  const detectSignIn = useCallback(async (toolResults: any[]) => {
+  const detectCustomerSelection = useCallback(async (toolResults: any[]) => {
     if (customerRef.current) return;
     for (const tr of toolResults) {
       // Check any tool result that contains a customer_id
@@ -240,7 +240,7 @@ export default function AssistantPage() {
           // Partial data (registerCustomer returns customer_id + name but no first_name)
           // Fetch the full profile
           try {
-            const profile = await api.signIn({ customer_id: data.customer_id });
+            const profile = await api.selectCustomer({ customer_id: data.customer_id });
             if (profile?.customer_id) {
               setCustomer(profile);
               setPostCheckoutTime(null);
@@ -349,7 +349,7 @@ export default function AssistantPage() {
   }, [cfg.liveAvatarEnabled, interruptAvatar]);
 
   const handlePhotoUpload = async (file: File) => {
-    if (!customer) { toast("Sign in first to upload a photo", "info"); return; }
+    if (!customer) { toast("Select a customer first to upload a photo", "info"); return; }
     setPhotoUploading(true);
     try {
       const b64 = await new Promise<string>((r) => { const rd = new FileReader(); rd.onload = () => r((rd.result as string).split(",")[1]); rd.readAsDataURL(file); });
@@ -519,11 +519,11 @@ export default function AssistantPage() {
         cfg.addCost("infra", data.cost.infra?.usd || 0);
       }
 
-      await detectSignIn(data.tool_results || []);
+      await detectCustomerSelection(data.tool_results || []);
 
       // Handle backend auto-sign-in from booth queue
       if (data.auto_signed_in && !customerRef.current) {
-        const profile = await api.signIn({ customer_id: data.auto_signed_in.customer_id }).catch(() => null);
+        const profile = await api.selectCustomer({ customer_id: data.auto_signed_in.customer_id }).catch(() => null);
         if (profile?.customer_id) {
           setCustomer(profile);
           api.updateBoothStatus({ customer_id: profile.customer_id, status: "trying_on" }).catch(() => {});
@@ -536,7 +536,7 @@ export default function AssistantPage() {
         const cidMatch = reply.match(/CUST-[A-Z0-9]{3,}/);
         if (cidMatch) {
           try {
-            const profile = await api.signIn({ customer_id: cidMatch[0] });
+            const profile = await api.selectCustomer({ customer_id: cidMatch[0] });
             if (profile?.customer_id && profile?.first_name) {
               setCustomer(profile);
               setPostCheckoutTime(null);
@@ -725,7 +725,7 @@ export default function AssistantPage() {
           const q = await api.getBoothQueue();
           const queue = q.queue || [];
           if (queue.length > 0) {
-            const next = await api.signIn({ customer_id: queue[0].customer_id });
+            const next = await api.selectCustomer({ customer_id: queue[0].customer_id });
             if (next?.customer_id) {
               setCustomer(next);
               setPostCheckoutTime(null);
@@ -1407,7 +1407,7 @@ export default function AssistantPage() {
         <div>
           <h1 className="text-3xl font-light tracking-tight text-[hsl(0,0%,12%)]">Shopping Assistant</h1>
           <p className="text-xs text-[hsl(0,0%,55%)] mt-0.5">
-            {connected ? <span className="text-[hsl(142,71%,45%)]">● Connected — {cfg.chatModel}</span> : "Type to start a conversation"}
+            {connected ? <span className="text-[hsl(142,71%,45%)]">● Connected — {cfg.chatModel}</span> : "Enter a phone number to select a customer, or browse products"}
           </p>
         </div>
 
@@ -1430,7 +1430,7 @@ export default function AssistantPage() {
                   onChange={(e) => { const f = e.target.files?.[0]; if (f) handlePhotoUpload(f); e.target.value = ""; }} />
               </label>
             ) : (
-              <div className="text-[11px] text-[hsl(0,0%,55%)] italic">Sign in to upload photo</div>
+              <div className="text-[11px] text-[hsl(0,0%,55%)] italic">Select a customer to upload photo</div>
             )}
             {photoUrl && (
               <img src={photoUrl} alt="Your photo" onClick={() => { setZoomed(false); setZoomImg(photoUrl); }}
@@ -1458,7 +1458,7 @@ export default function AssistantPage() {
                     className="text-[hsl(0,0%,70%)] hover:text-[hsl(0,72%,51%)] text-sm transition-colors">&times;</button>
                   <span className="flex-1" />
                   <button onClick={async () => {
-                    const c = await api.signIn({ customer_id: q.customer_id }).catch(() => null);
+                    const c = await api.selectCustomer({ customer_id: q.customer_id }).catch(() => null);
                     if (c?.customer_id) {
                       setCustomer(c);
                       setPostCheckoutTime(null);
@@ -1476,7 +1476,7 @@ export default function AssistantPage() {
                 </div>
               ))}
             </div>
-          ) : <p className="text-xs text-[hsl(0,0%,55%)]">No customers in queue. Waiting for customers from the Selection station...</p>}
+          ) : <p className="text-xs text-[hsl(0,0%,55%)]">No customers in queue. Waiting for customers from the Shopping station...</p>}
         </div>
       )}
 
@@ -1619,7 +1619,7 @@ export default function AssistantPage() {
           <>
             <input value={input} onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && sendMessage()}
-              placeholder="Ask me anything about our products..."
+              placeholder="Enter a customer phone number, or ask about products..."
               className="flex-1 border border-[hsl(0,0%,90%)] rounded-sm px-4 py-2 text-sm bg-white focus:outline-none focus:border-[hsl(0,0%,60%)] placeholder:text-[hsl(0,0%,65%)]" disabled={loading} />
             <button onClick={() => sendMessage()} disabled={loading}
               className="bg-[hsl(0,0%,12%)] text-white px-6 py-2 rounded-sm text-sm font-medium tracking-wider uppercase hover:bg-[hsl(0,0%,20%)] disabled:opacity-40 transition-colors">

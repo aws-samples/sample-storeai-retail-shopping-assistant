@@ -18,6 +18,14 @@ creates a Cognito sign-in user — in dependency order, with the edge/load-balan
 internally. Prerequisites (an AWS account, Bedrock access, a Terraform state bucket) are assumed to be
 in place.
 
+### Who does Cognito authenticate?
+
+Cognito authenticates the trusted kiosk operator, not individual shoppers. The operator selects a
+customer record by phone number, email, or customer ID and may access any selected customer's data.
+StoreAI does not provide shopper-level authorization. Keep the operator token and authenticated
+browser session away from untrusted shoppers, and add shopper authentication before using real data.
+See [security.md](security.md#authentication-and-trust-model).
+
 ### Can I deploy just one part, like only the image-editing model?
 
 Yes. Every module deploys standalone and the deployer resolves its dependencies:
@@ -42,13 +50,14 @@ Chat **history** is persisted to DynamoDB and reloads on sign-in. The LangGraph 
 conversation state uses an in-memory checkpointer by default, so that portion does not survive a
 restart. See [security.md](security.md) for how to change this.
 
-### Does the assistant remember me between visits?
+### Does the assistant remember a shopper between visits?
 
-Yes, for signed-in customers. When a session ends, the assistant saves a short summary of your
-preferences, sizes, and purchases to long-term memory (embedded and stored in
-[Amazon S3 Vectors](https://aws.amazon.com/s3/features/vectors/) plus a DynamoDB record), and on
-your next visit it semantically recalls the most relevant of those to personalize recommendations.
-Guests have no long-term memory. See [security.md](security.md) for the privacy details; `down --all`
+Yes, after the trusted kiosk operator selects a customer record. When a session ends, the assistant
+saves a short summary of preferences, sizes, and purchases to long-term memory (embedded and stored
+in [Amazon S3 Vectors](https://aws.amazon.com/s3/features/vectors/) plus a DynamoDB record). A later
+operator selection of that customer recalls relevant memories. This is record partitioning, not
+shopper authentication: any authenticated operator may select any customer. Guest sessions have no
+long-term memory. See [security.md](security.md) for the trust model and privacy details; `down --all`
 deletes all stored memory.
 
 ### What AWS services does StoreAI use?

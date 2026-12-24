@@ -62,7 +62,7 @@ function Toggle({ label, value, onChange, help }: { label: string; value: boolea
 
 export default function Sidebar() {
   const path = usePathname();
-  const { customer, signOut, cartCount, tryonCount } = useAuth();
+  const { customer, clearCustomer, cartCount, tryonCount } = useAuth();
   const cfg = useConfig();
   const isAssistant = path === "/assistant";
   const showVton = isAssistant || path === "/tryon-room";
@@ -113,12 +113,12 @@ export default function Sidebar() {
             <div className="text-sm">
               <div className="font-medium text-[hsl(0,0%,12%)]">{customer.first_name} {customer.last_name}</div>
               <div className="text-[11px] text-[hsl(0,0%,55%)] mt-0.5">{customer.customer_id}</div>
-              <button onClick={() => { signOut(); cfg.resetCost(); }} className="mt-2 text-[11px] text-[hsl(0,0%,55%)] hover:text-[hsl(0,72%,51%)] transition-colors">Sign out</button>
+              <button onClick={() => { clearCustomer(); cfg.resetCost(); }} className="mt-2 text-[11px] text-[hsl(0,0%,55%)] hover:text-[hsl(0,72%,51%)] transition-colors">Clear customer session</button>
             </div>
           ) : (
             <div className="text-sm text-[hsl(0,0%,55%)]">
-              <div className="font-medium text-[hsl(0,0%,30%)]">Guest</div>
-              <div className="text-[11px] mt-0.5">Sign in via Assistant</div>
+              <div className="font-medium text-[hsl(0,0%,30%)]">No customer selected</div>
+              <div className="text-[11px] mt-0.5">Use Assistant to select by phone</div>
             </div>
           )}
 
@@ -214,7 +214,7 @@ export default function Sidebar() {
                 {(["shopping", "tryon"] as const).map((s) => (
                   <button key={s} onClick={() => cfg.setBoothStation(s)}
                     className={`px-2.5 py-1 rounded transition-colors ${cfg.boothStation === s ? "bg-[hsl(0,0%,12%)] text-white" : "border border-[hsl(0,0%,90%)] hover:bg-[hsl(40,10%,96%)]"}`}>
-                    {s === "shopping" ? "Selection" : "Try-On"}
+                    {s === "shopping" ? "Shopping" : "Try-On"}
                   </button>
                 ))}
               </div>
@@ -262,8 +262,8 @@ export default function Sidebar() {
                     </>
                   )}
                   {cfg.demoMode === "booth" && cfg.boothStation === "tryon" && (
-                    <Toggle label="Auto Queue Sign-In" value={cfg.autoQueueSignIn} onChange={cfg.setAutoQueueSignIn}
-                      help="Automatically sign in the next customer from the queue" />
+                    <Toggle label="Auto Queue Selection" value={cfg.autoQueueSignIn} onChange={cfg.setAutoQueueSignIn}
+                      help="Automatically select the next customer from the queue" />
                   )}
                   {cfg.demoMode === "booth" && (
                     <>

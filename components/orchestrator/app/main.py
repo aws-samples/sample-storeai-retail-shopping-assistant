@@ -134,7 +134,7 @@ def _write_session_memory(customer_id: str, session_id: str, messages: list[dict
 
 def _maybe_persist_session(reply: str, customer_id: str | None, session_id: str,
                            history: list, user_text: str = "") -> None:
-    """If the reply signals session end and the customer is signed in, persist a
+    """If the reply signals session end and an operator selected a customer, persist a
     session summary to long-term memory in a background thread (non-blocking)."""
     if not customer_id or not reply:
         return
@@ -154,7 +154,7 @@ def _maybe_persist_session(reply: str, customer_id: str | None, session_id: str,
 @app.post("/end_session")
 async def end_session(request: Request):
     """Explicit session-end hook — the frontend calls this on logout or after
-    checkout to persist a long-term memory summary for signed-in customers.
+    checkout to persist a long-term memory summary for an operator-selected customer.
     Also triggered automatically from /chat when a session-end marker appears."""
     body = await request.json()
     customer_id = body.get("customer_id")

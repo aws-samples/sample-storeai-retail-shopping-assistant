@@ -127,19 +127,26 @@ function LoginScreen({ onLogin, onCompleteNewPassword }: { onLogin: (u: string, 
   return (
     <div style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "100vh", background: "#f8f9fa" }}>
       <form onSubmit={handleSubmit} style={{ background: "#fff", padding: "2rem", borderRadius: "12px", boxShadow: "0 2px 12px rgba(0,0,0,0.1)", width: "320px" }}>
-        <h2 style={{ textAlign: "center", marginBottom: "1.5rem" }}>StoreAI</h2>
+        <h2 style={{ textAlign: "center", marginBottom: "0.5rem" }}>StoreAI Operator Access</h2>
+        <p style={{ fontSize: "13px", color: "#555", margin: "0 0 1.5rem", textAlign: "center" }}>
+          Trusted kiosk operators only
+        </p>
         {challenge ? (
           <>
             <p style={{ fontSize: "13px", color: "#555", margin: "0 0 12px", textAlign: "center" }}>
               First sign-in — please set a new password.
             </p>
-            <input value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="New password" type="password" required style={inputStyle} />
-            <input value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Confirm new password" type="password" required style={inputStyle} />
+            <label htmlFor="new-password" style={{ display: "block", fontSize: "13px", color: "#555", marginBottom: "4px" }}>New password</label>
+            <input id="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} type="password" required style={inputStyle} />
+            <label htmlFor="confirm-password" style={{ display: "block", fontSize: "13px", color: "#555", marginBottom: "4px" }}>Confirm password</label>
+            <input id="confirm-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} type="password" required style={inputStyle} />
           </>
         ) : (
           <>
-            <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Username" required style={inputStyle} />
-            <input value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" type="password" required style={inputStyle} />
+            <label htmlFor="operator-email" style={{ display: "block", fontSize: "13px", color: "#555", marginBottom: "4px" }}>Operator email</label>
+            <input id="operator-email" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required style={inputStyle} />
+            <label htmlFor="operator-password" style={{ display: "block", fontSize: "13px", color: "#555", marginBottom: "4px" }}>Password</label>
+            <input id="operator-password" value={password} onChange={(e) => setPassword(e.target.value)} type="password" autoComplete="current-password" required style={inputStyle} />
           </>
         )}
         {error && <p style={{ color: "#d13212", fontSize: "14px", margin: "0 0 12px" }}>{error}</p>}
